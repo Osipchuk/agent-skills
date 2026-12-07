@@ -73,6 +73,7 @@ Implemented: `wizard`, `list`, `info`, `install`, `uninstall` — with `--scope 
 
 <!-- available-skills:start -->
 - **[`adr-capture`](skills/adr-capture/)** — Catch an architectural decision as it is made and draft an ADR in your team's format, with explicit TODOs for missing mandatory fields. Never auto-commits.
+- **[`agent-cost-audit`](skills/agent-cost-audit/)** — Find ways to lower an agent's cost per accepted result, check the quality trade-offs on its workload, and apply the changes its owner approves.
 - **[`article-translator`](skills/article-translator/)** — Translate long-form articles and prose between languages while preserving the author's voice, structure, and formatting.
 - **[`learning-mode`](skills/learning-mode/)** — Turn a Claude Code session into a learn-by-doing coding tutorial with a spaced-repetition review log.
 - **[`onboard-our-stack`](skills/onboard-our-stack/)** — Onboard a newcomer to your codebase or answer a targeted 'how does our X work' question by walking curated reading lists — and cold-starting from the repo's own docs when no curated config exists yet.

@@ -3,8 +3,8 @@
   "library": {
     "name": "askill-library",
     "repo": "https://github.com/Osipchuk/agent-skills",
-    "generated_at": "2026-08-11T05:30:29.123845Z",
-    "commit": "74b76aa034ec2348cb919b6a3424789f4f703749"
+    "generated_at": "2026-12-07T13:57:34.294707Z",
+    "commit": "d11ac03837be9cb9f7335a8a0ebba5e8b5909f9c"
   },
   "skills": [
     {
@@ -23,6 +23,23 @@
       ],
       "dependencies": [],
       "checksum": "sha256:e01884b843a0b799828095a14acf88812d410b57c6a43726289198270d0f1f0e",
+      "license": "MIT"
+    },
+    {
+      "name": "agent-cost-audit",
+      "version": "0.1.1",
+      "description": "Find ways to lower an agent's cost per accepted result, check the quality trade-offs on its workload, and apply the changes its owner approves.",
+      "path": "skills/agent-cost-audit",
+      "entry": "SKILL.md",
+      "tags": [
+        "architecture",
+        "decision-making"
+      ],
+      "compatible_agents": [
+        "claude-code"
+      ],
+      "dependencies": [],
+      "checksum": "sha256:cc3ffb4904302d2703902ba08d07173cfc637400debf31aa5f7459431cf8de4a",
       "license": "MIT"
     },
     {
