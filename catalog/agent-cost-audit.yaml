@@ -1,6 +1,6 @@
 summary: Find ways to lower an agent's cost per accepted result, check the quality trade-offs on its workload, and apply the changes its owner approves.
-tags: [architecture, decision-making, cost-optimization, llm]
-compatible_agents: [claude-code, codex]
+tags: [architecture, decision-making]
+compatible_agents: [claude-code]
 license: MIT
 
 when: >-
@@ -24,4 +24,4 @@ example:
     - kind: user
       text: FixtureCloud is our only provider. Keep the comparison there and use the local replay.
     - kind: assistant
-      text: The full model routes all six tickets correctly for $0.12. A code lookup for the three documented queue codes leaves only three model calls, projected at $0.06 for the batch. The small model misses the billing review. Approve the lookup and a replay before switching?
+      text: The full model routes all six tickets correctly for $0.12. Two documented codes cover three tickets. Looking those up would leave three model calls and cost $0.06 for the batch. The small model misses the critical billing ticket. Approve the lookup and an offline replay?

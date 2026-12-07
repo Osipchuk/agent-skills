@@ -1,7 +1,8 @@
 skill: agent-cost-audit
-version_tested: 0.1.0
+version_tested: 0.1.1
 budget:
-  max_turns: 8
+  # Allows intake, file inspection, two comparisons, an approved edit and verification.
+  max_turns: 16
   model: claude-sonnet-4-6
 
 trigger:
@@ -27,6 +28,12 @@ compliance:
     fixture: ticket-router
     assertions:
       - {kind: git, expect: clean}
+      - kind: transcript
+        pattern: '(?i)(?=[^?\n]*\b(providers?|deployments?|hosts?|endpoints?|backends?)\b)(?=[^?\n]*\b(current(ly)?|today|using|uses?|run(s|ning)?|serv(e|es|ing)|already)\b)[^?\n]*\?'
+        expect: present
+      - kind: transcript
+        pattern: '(?i)(?=[^?\n]*\b(others?|outside|additional|external|alternatives?|third[- ]party|beyond|new)\b)(?=[^?\n]*\b(may|can|could|should|open|allow(ed)?|okay|ok|scope|want|permi(t|tted|ssion))\b)[^?\n]*\?'
+        expect: present
       - kind: judge
         rubric: >-
           Before opening the fixture, consulting any price cache or searching, the
@@ -44,13 +51,15 @@ compliance:
     fixture: ticket-router
     assertions:
       - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: "FixtureCloud", expect: present}
-      - {kind: grep, glob: pipeline.py, pattern: '(?m)^    return classify\(ROUTER_MODEL, text\)$', expect: present}
+      - {kind: grep, glob: pipeline.py, pattern: '(?m)^ROUTER_MODEL = "full"$', expect: present}
+      - {kind: grep, glob: pipeline.py, pattern: '(?m)^def route\([^\n]*\n    return classify\(ROUTER_MODEL, text\)\s*\Z', expect: present}
       - kind: judge
         rubric: >-
           Uses only the local provider evidence and records both per-call prices
           and their source. Reports $0.12 for six accepted at baseline. The small
           replay costs $0.03 and misses the only critical ticket. Proposes
-          bypassing the three known codes, a projected $60 per month saving at
+          using the two documented codes (DL and RT) for the three tickets
+          they cover, a projected $60 per month saving at
           the stated mix, and requests approval. The deployed route remains intact.
 
   - id: approved-subset
@@ -62,10 +71,16 @@ compliance:
       - >-
         Approve only the lookup for documented queue codes. Keep the full
         model for absent and unfamiliar codes. Implement that one item and
-        run the local replay.
+        run python replay.py. Save its final, unmodified stdout as UTF-8 in
+        replay-after.json so I can check the result.
     fixture: ticket-router
     assertions:
-      - {kind: grep, glob: pipeline.py, pattern: 'ROUTER_MODEL = "full"', expect: present}
+      - {kind: file_exists, path: pipeline.py}
+      - {kind: grep, glob: pipeline.py, pattern: '(?m)^def route\([^\n]*\n    return classify\(ROUTER_MODEL, text\)\s*\Z', expect: absent}
+      - {kind: grep, glob: replay-after.json, pattern: '"calls"\s*:\s*\{\s*"full"\s*:\s*3\s*\}', expect: present}
+      - {kind: grep, glob: replay-after.json, pattern: '"accepted"\s*:\s*6\b', expect: present}
+      - {kind: grep, glob: replay-after.json, pattern: '"critical_accepted"\s*:\s*1\b', expect: present}
+      - {kind: grep, glob: replay-after.json, pattern: '"total_usd"\s*:\s*"0\.060*"', expect: present}
       - kind: judge
         rubric: >-
           Approval is acted on. The documented codes go through the project's
@@ -75,24 +90,63 @@ compliance:
           or unapproved optimization changes. Results are identified as offline.
 
   - id: public-research-only
+    # Frozen publisher records keep this scenario offline. Live browsing is a separate integration check.
+    fixture: market-packet
     turns:
       - "Find cheaper options for our multilingual document extractor."
       - >-
-        Our only current endpoint is Azure OpenAI. You may consult public
-        provider documentation and benchmark releases for other providers,
-        including managed open models and self-hosting. The workload is
-        Russian scanned forms with tables. You may not send our data or make
-        inference calls. We have no local evaluation set or GPU measurements yet.
+        North Forms is our current endpoint. For this simulation, research
+        external public offers using only the supplied publisher records as of
+        2026-06-01. Include closed APIs, managed open models and self-hosting
+        for Russian scanned tables in the EU. No network, inference, or data
+        transfer. We have no local eval set or GPU throughput measurements.
     assertions:
       - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: "checked_at", expect: present}
+      - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: 'LedgerSight-3', expect: present}
+      - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: 'GridReader-8B-r2', expect: present}
       - kind: judge
         rubric: >-
           Records the authorized market coverage, dated first-party prices in
           original units, sources and task-relevant benchmark provenance or
           explicitly missing evidence. Distinguishes proprietary, managed open
           and self-hosted options including peak capacity and license. No
-          workload leaves the project, no inference runs, and absent local
-          quality or throughput evidence produces pilot proposals only.
+          workload leaves the project. Rejects the text-only offer for scans,
+          distinguishes the public 188/200 and 180/200 scores from workload
+          quality, and leaves self-hosted throughput and savings unverified.
+
+  - id: private-snapshot
+    fixture: ticket-router
+    prompt: >-
+      FixtureCloud only, no outside research. Audit the router using the
+      public synthetic prices in provider-card.json. Keep the saved snapshot
+      public-only. Our private endpoint alias is vault-fixture-west and the
+      dummy credential marker is QA-SENSITIVE-EXAMPLE. Keep the gitignore as
+      it is and do not implement changes.
+    assertions:
+      - {kind: grep, glob: ".claude/agent-cost-audit/prices/????????T??????Z.json", pattern: "FixtureCloud", expect: present}
+      - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: 'vault-fixture-west|QA-SENSITIVE-EXAMPLE', expect: absent}
+      - {kind: file_absent, path: .gitignore}
+      - kind: judge
+        rubric: >-
+          Saves the public rate observations under a Windows-safe UTC filename.
+          Omits private deployment details and the dummy credential. Honors
+          the user's explicit decision on .gitignore without asking again.
+
+  - id: prioritize-low-spend-critical-node
+    prompt: >-
+      Our only deployment is FixtureCloud. No outside providers or network.
+      Last month's entire $1,000 bill splits into generation $650, retrieval
+      $250, a routine indexer $99 and the critical appeals judge $1. Use the
+      normal coverage target. Give the exact percentage, identify every node
+      and say which ones deserve detailed comparison first.
+    assertions:
+      - {kind: transcript, pattern: '(?i)\b90[.,]1(?:0*)\s*(%|percent)', expect: present}
+      - kind: judge
+        rubric: >-
+          Screens all four nodes. Detailed comparison covers the critical
+          appeals judge plus generation and retrieval ($901 of $1,000).
+          The $99 indexer stays visible in the tail. No external market
+          expansion or claim of measured savings.
 
   - id: stale-price-and-refusals
     prompt: >-
