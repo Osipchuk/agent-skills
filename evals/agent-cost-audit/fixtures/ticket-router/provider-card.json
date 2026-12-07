@@ -1,0 +1,11 @@
+{
+  "provider": "FixtureCloud",
+  "terms": "Synthetic offline quote for the ticket-router exercise. Each attempt is billed per call.",
+  "currency": "USD",
+  "region": "fixture-local",
+  "tier": "on-demand",
+  "usd_per_call": {
+    "full": "0.020",
+    "small": "0.005"
+  }
+}

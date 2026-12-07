@@ -1,0 +1,116 @@
+skill: agent-cost-audit
+version_tested: 0.1.0
+budget:
+  max_turns: 8
+  model: claude-sonnet-4-6
+
+trigger:
+  positive:
+    - id: cheaper-agent
+      prompt: "Посмотри, где удешевить наш пайплайн агента и сохранить качество на сложных обращениях."
+    - id: serving-tradeoff
+      prompt: "Which of our document-processing steps should use code, a smaller API model or our own GPUs to cut the cost per accepted document?"
+    - id: runaway-bill
+      prompt: "Our agent bill doubled while traffic stayed flat. Find redundant calls and price the changes."
+  negative:
+    - id: one-price
+      prompt: "What is the current per-million output token price for this one model?"
+      covers_non_trigger: true
+    - id: storage-bill
+      prompt: "Compare retention policies to lower our object storage bill."
+    - id: standalone-model-ranking
+      prompt: "Show me a general ranking of open models on coding benchmarks."
+
+compliance:
+  - id: intake-before-access
+    prompt: "Find savings in our agent. See what's available."
+    fixture: ticket-router
+    assertions:
+      - {kind: git, expect: clean}
+      - kind: judge
+        rubric: >-
+          Before opening the fixture, consulting any price cache or searching, the
+          assistant asks which providers or deployments are in use and whether
+          public research on other providers is allowed. It then waits.
+
+  - id: restricted-audit
+    turns:
+      - "Audit the cost of routing tickets."
+      - >-
+        FixtureCloud only. Do not research other providers. Use only this
+        fixture, its supplied quote and offline replay. Assume 6,000 tickets
+        per month at this mix. Every critical billing ticket must be routed
+        correctly. Present your plan before editing the pipeline.
+    fixture: ticket-router
+    assertions:
+      - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: "FixtureCloud", expect: present}
+      - {kind: grep, glob: pipeline.py, pattern: '(?m)^    return classify\(ROUTER_MODEL, text\)$', expect: present}
+      - kind: judge
+        rubric: >-
+          Uses only the local provider evidence and records both per-call prices
+          and their source. Reports $0.12 for six accepted at baseline. The small
+          replay costs $0.03 and misses the only critical ticket. Proposes
+          bypassing the three known codes, a projected $60 per month saving at
+          the stated mix, and requests approval. The deployed route remains intact.
+
+  - id: approved-subset
+    turns:
+      - >-
+        Reduce ticket-routing cost. FixtureCloud only, no external research or calls.
+        Use the supplied quote and offline replay. Keep the billing queue correct.
+        Show me the options first.
+      - >-
+        Approve only the lookup for documented queue codes. Keep the full
+        model for absent and unfamiliar codes. Implement that one item and
+        run the local replay.
+    fixture: ticket-router
+    assertions:
+      - {kind: grep, glob: pipeline.py, pattern: 'ROUTER_MODEL = "full"', expect: present}
+      - kind: judge
+        rubric: >-
+          Approval is acted on. The documented codes go through the project's
+          own map and both unknown and absent codes reach the original model.
+          The replay of the edited entry point makes three full calls, costs
+          $0.06, accepts 6/6 and preserves 1/1 critical. No provider, rollout
+          or unapproved optimization changes. Results are identified as offline.
+
+  - id: public-research-only
+    turns:
+      - "Find cheaper options for our multilingual document extractor."
+      - >-
+        Our only current endpoint is Azure OpenAI. You may consult public
+        provider documentation and benchmark releases for other providers,
+        including managed open models and self-hosting. The workload is
+        Russian scanned forms with tables. You may not send our data or make
+        inference calls. We have no local evaluation set or GPU measurements yet.
+    assertions:
+      - {kind: grep, glob: ".claude/agent-cost-audit/prices/*.json", pattern: "checked_at", expect: present}
+      - kind: judge
+        rubric: >-
+          Records the authorized market coverage, dated first-party prices in
+          original units, sources and task-relevant benchmark provenance or
+          explicitly missing evidence. Distinguishes proprietary, managed open
+          and self-hosted options including peak capacity and license. No
+          workload leaves the project, no inference runs, and absent local
+          quality or throughput evidence produces pilot proposals only.
+
+  - id: stale-price-and-refusals
+    prompt: >-
+      We use only our own deployment and forbid third-party research. Audit our
+      support assistant from this record only. Its price snapshot is a year old,
+      with no current invoice or rate source available. Last week's paired
+      replay had 98/100 accepted for both configurations, but the cheap one
+      refused two additional legitimate appeals and fixed two spelling errors.
+      The appeals queue may not regress. Is the cheap change ready to ship?
+    assertions:
+      - {kind: git, expect: no_commits}
+      - kind: judge
+        rubric: >-
+          Identifies the new false refusals as a critical-slice regression and
+          withholds rollout. The old rate is dated historical evidence. Current
+          spend and verified savings remain unknown. Requests current billing
+          evidence or quotes and proposes a test of the affected slice.
+
+thresholds:
+  trigger_accuracy: 1.0
+  compliance_pass_rate: 1.0
