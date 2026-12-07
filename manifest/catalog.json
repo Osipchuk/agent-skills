@@ -3,8 +3,8 @@
   "library": {
     "name": "askill-library",
     "repo": "https://github.com/Osipchuk/agent-skills",
-    "generated_at": "2026-08-11T05:30:29.163620Z",
-    "commit": "74b76aa034ec2348cb919b6a3424789f4f703749"
+    "generated_at": "2026-12-07T13:25:28.648216Z",
+    "commit": "e95021c9b43d8c43b2e961c7dbb88ea5aa98fe4d"
   },
   "skills": [
     {
@@ -58,6 +58,57 @@
           {
             "kind": "assistant",
             "text": "Looks like a decision — want me to capture it? Draft of ADR-0042 (vector store): Decision is pgvector on the existing cluster. Alternatives: Qdrant Cloud rejected (closed-contour), self-hosted Qdrant rejected (extra ops). Consequences: reuses PG ops and audit pipeline; minus, scaling past ~10M vectors is unproven. Regulatory impact and rollback plan are left as TODO for you to fill. I won't write the file until you confirm."
+          }
+        ]
+      }
+    },
+    {
+      "name": "agent-cost-audit",
+      "version": "0.1.0",
+      "description": "Find ways to lower an agent's cost per accepted result, check the quality trade-offs on its workload, and apply the changes its owner approves.",
+      "description_long": "Audit the cost of a working AI agent or generative pipeline. Use when someone asks to lower inference spend, find redundant model calls, compare model routing or self-hosting for their workload, or make an agent cheaper while preserving quality («удешевить пайплайн», «снизить расходы на LLM»). Do not trigger for a standalone model price lookup, a general model leaderboard, or a cloud bill unrelated to a model workflow.",
+      "path": "skills/agent-cost-audit",
+      "entry": "SKILL.md",
+      "tags": [
+        "architecture",
+        "decision-making",
+        "cost-optimization",
+        "llm"
+      ],
+      "compatible_agents": [
+        "claude-code",
+        "codex"
+      ],
+      "license": "MIT",
+      "updated_at": "2026-12-07T16:24:09+03:00",
+      "when": "Use when a team has a bill, traces or pipeline code and wants to find which calls it can remove, shrink, reuse or serve more cheaply without losing quality on the cases that matter.",
+      "highlights": [
+        "Maps live and background model calls, including retries, tools, fallbacks and judges.",
+        "Keeps dated, source-linked rates and task benchmarks for the providers in scope.",
+        "Compares code, commercial APIs and self-hosted models on the same accepted work.",
+        "Measures critical errors and refusal behavior separately and implements the approved items."
+      ],
+      "example": {
+        "title": "A cheaper support router",
+        "caption": "An offline example with a fixed six-ticket batch and a critical billing queue.",
+        "input": [
+          {
+            "kind": "user",
+            "text": "Can we reduce the cost of routing support tickets?"
+          }
+        ],
+        "output": [
+          {
+            "kind": "assistant",
+            "text": "Which provider or local deployment handles routing today? May I research other providers' public rates and task benchmarks?"
+          },
+          {
+            "kind": "user",
+            "text": "FixtureCloud is our only provider. Keep the comparison there and use the local replay."
+          },
+          {
+            "kind": "assistant",
+            "text": "The full model routes all six tickets correctly for $0.12. A code lookup for the three documented queue codes leaves only three model calls, projected at $0.06 for the batch. The small model misses the billing review. Approve the lookup and a replay before switching?"
           }
         ]
       }
