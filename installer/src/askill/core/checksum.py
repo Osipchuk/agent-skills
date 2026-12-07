@@ -40,10 +40,11 @@ def _is_junk(path: Path, folder: Path) -> bool:
 
 
 def _deterministic_tar_bytes(folder: Path) -> bytes:
-    files = sorted(p for p in folder.rglob("*") if p.is_file() and not _is_junk(p, folder))
+    files = (p for p in folder.rglob("*") if p.is_file() and not _is_junk(p, folder))
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as tar:
-        for path in files:
+        # Match the Linux registry's case-sensitive, component-by-component order on every OS.
+        for path in sorted(files, key=lambda p: p.relative_to(folder).parts):
             data = path.read_bytes()
             info = tarfile.TarInfo(name=path.relative_to(folder).as_posix())
             info.size = len(data)
