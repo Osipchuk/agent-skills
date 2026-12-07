@@ -31,6 +31,21 @@ def test_checksum_is_deterministic(tmp_path: Path) -> None:
     assert skill_checksum(a) == skill_checksum(b)
 
 
+def test_checksum_matches_linux_registry_order_on_every_platform(tmp_path: Path) -> None:
+    # The published tar orders path components as SKILL.md, a/z.md, a.md, references/example.md.
+    # Sorting case-insensitively or sorting slash-joined strings changes that archive.
+    files = {
+        "a.md": "flat",
+        "references/example.md": "example",
+        "a/z.md": "nested",
+        "SKILL.md": "hello",
+    }
+    folder = _make_skill(tmp_path / "skill", files)
+    assert skill_checksum(folder) == (
+        "sha256:fc640a80415075b1f26c8bc9b2ca53003eaa1cf5cb03d876de4664a6786bf1dc"
+    )
+
+
 def test_checksum_changes_with_content(tmp_path: Path) -> None:
     a = _make_skill(tmp_path / "a", {"SKILL.md": "hello"})
     b = _make_skill(tmp_path / "b", {"SKILL.md": "HELLO"})

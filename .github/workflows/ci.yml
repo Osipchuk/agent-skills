@@ -26,6 +26,15 @@ jobs:
       - name: Type check
         run: uv run mypy src/askill
 
+  windows-checksum:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Check that Windows reproduces the published archive checksum
+        working-directory: installer
+        run: uv run --locked pytest tests/unit/test_checksum.py
+
   # Generated artifacts (manifest/, .claude-plugin/, the README skills block)
   # must match skills/ + catalog/ — catches hand-edited manifests, forgotten
   # regeneration, and checksums computed on a dirty working tree.
